@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>netledger - a tiny IP address ledger for your homelab</title>
+<meta name="description" content="Subnets, hosts, the next free address, and exports your DHCP server can eat. One Go binary, one SQLite file, no login.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<meta property="og:type" content="website">
+<meta property="og:title" content="netledger">
+<meta property="og:description" content="A tiny IP address ledger for your homelab. One binary, one SQLite file.">
+<meta property="og:image" content="https://anasref3att.github.io/netledger/screenshot.png">
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="nav-brand" href="https://github.com/anasref3att/netledger">
+      <img src="logo.svg" width="24" height="24" alt="">
+      <span>netledger</span>
+    </a>
+    <nav>
+      <a class="hide-sm" href="#features">Features</a>
+      <a class="hide-sm" href="#limits">Limits</a>
+      <a href="https://github.com/anasref3att/netledger/releases">Releases</a>
+      <a class="gh" href="https://github.com/anasref3att/netledger">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section class="hero">
+  <div class="wrap">
+    <img class="logo" src="logo.svg" width="76" height="76" alt="netledger logo">
+    <h1>netledger</h1>
+    <p class="pitch">A tiny IP address ledger for your homelab. Subnets, hosts, the next free address, and exports your DHCP server can eat. <strong>One binary, one SQLite file, no login.</strong></p>
+
+    <div class="downloads">
+      <a class="btn primary" href="https://github.com/anasref3att/netledger/releases/latest/download/netledger_linux_amd64.tar.gz">Linux<span>x86-64 &middot; tar.gz</span></a>
+      <a class="btn" href="https://github.com/anasref3att/netledger/releases/latest/download/netledger_linux_arm64.tar.gz">Linux<span>ARM64 &middot; tar.gz</span></a>
+      <a class="btn" href="https://github.com/anasref3att/netledger/releases/latest/download/netledger_darwin_arm64.tar.gz">macOS<span>Apple Silicon &middot; tar.gz</span></a>
+      <a class="btn" href="https://github.com/anasref3att/netledger/releases/latest/download/netledger_darwin_amd64.tar.gz">macOS<span>Intel &middot; tar.gz</span></a>
+      <a class="btn" href="https://github.com/anasref3att/netledger/releases/latest/download/netledger_windows_amd64.zip">Windows<span>x86-64 &middot; zip</span></a>
+    </div>
+
+    <p class="also">
+      <a href="https://github.com/anasref3att/netledger/releases/latest/download/checksums.txt">checksums</a> &middot;
+      <a href="https://github.com/anasref3att/netledger/releases">all releases</a> &middot;
+      <a href="https://github.com/anasref3att/netledger#install">other ways to install</a>
+    </p>
+
+    <div class="snippet">
+      <button class="copy" data-copy="git clone https://github.com/anasref3att/netledger &amp;&amp; cd netledger &amp;&amp; docker build -t netledger . &amp;&amp; docker run -d --name netledger -p 8080:8080 -v netledger-data:/data netledger">Copy</button>
+      <pre><code><span class="c"># docker, from a clone (no image is published yet)</span>
+git clone https://github.com/anasref3att/netledger &amp;&amp; cd netledger
+docker build -t netledger .
+docker run -d --name netledger -p 8080:8080 -v netledger-data:/data netledger</code></pre>
+    </div>
+
+    <div class="snippet">
+      <button class="copy" data-copy="go install github.com/anasref3att/netledger/cmd/netledger@latest">Copy</button>
+      <pre><code><span class="c"># or with Go 1.26+</span>
+go install github.com/anasref3att/netledger/cmd/netledger@latest</code></pre>
+    </div>
+  </div>
+</section>
+
+<section id="screenshot">
+  <div class="wrap">
+    <figure class="shot">
+      <img src="screenshot.png" width="1440" height="900" alt="netledger web UI: a subnet list on the left, the address map for 192.168.10.0/24 in the middle, and the host table below">
+      <figcaption>The address map for one subnet: blue is static, amber is reserved, teal is a DHCP lease, the ring is the gateway. Click a free cell to add a host there.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <h2>What it does</h2>
+    <p class="sub">The two things a spreadsheet cannot do: suggest the next free address, and export a list another machine can use.</p>
+    <div class="grid">
+      <div class="card">
+        <h3>Subnets</h3>
+        <p>CIDR, name, VLAN, gateway, an optional DHCP pool and a description. A <code>/24</code> inside a <code>/16</code> works the way you expect: a host is filed under the most specific subnet that contains it.</p>
+      </div>
+      <div class="card">
+        <h3>Hosts</h3>
+        <p>IP, MAC, hostname, owner, note, tags, state (<code>static</code>, <code>reserved</code>, <code>dhcp</code>) and last seen. MACs are normalised, so <code>aa:bb:cc</code> and <code>aabbcc</code> are the same host.</p>
+      </div>
+      <div class="card">
+        <h3>Next free address</h3>
+        <p>In the UI, on the command line and in the JSON API. The gateway and every taken address are skipped, in any subnet, IPv4 or IPv6.</p>
+      </div>
+      <div class="card">
+        <h3>Address map</h3>
+        <p>Every usable address in a subnet as a grid, coloured by state, so the gaps are visible at a glance. Click a free cell to add a host there.</p>
+      </div>
+      <div class="card">
+        <h3>Exports</h3>
+        <p>dnsmasq <code>dhcp-host</code> lines, a UniFi style reservation CSV, and a plain CSV with every column. To stdout, to a file, or as a download from the UI.</p>
+      </div>
+      <div class="card">
+        <h3>Import and scan</h3>
+        <p>Import the CSV you already keep, then fill in MACs and last seen from <code>ip neigh</code> or an <code>nmap -oG</code> scan. <code>--create</code> adds the hosts it does not know yet.</p>
+      </div>
+      <div class="card">
+        <h3>CLI and API</h3>
+        <p>Everything the UI does is a subcommand or a JSON endpoint, so the ledger works from a script or a cron job. The UI is a plain client of the same API.</p>
+      </div>
+      <div class="card">
+        <h3>One file to back up</h3>
+        <p>Two tables in one SQLite file, WAL mode. The binary is static, about 11&nbsp;MB, with the UI compiled in. Copying the database file is the backup.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="limits">
+  <div class="wrap">
+    <h2>What v1 is not</h2>
+    <p class="sub">The limits are real, and they are on the README too.</p>
+    <div class="limits">
+      <ul>
+        <li><strong>No authentication.</strong> The server has no login. Run it on localhost or behind something that does authentication.</li>
+        <li><strong>Single user.</strong> No multi-user editing, no audit log, no undo.</li>
+        <li><strong>No DHCP or DNS integration.</strong> It reads and writes files. It does not talk to dnsmasq or your controller.</li>
+        <li><strong>The map is IPv4 only.</strong> IPv6 subnets work in the data model and the tables, but not in the grid, and the grid stops at 1024 usable addresses.</li>
+        <li><strong>No published container image.</strong> The Dockerfile builds locally; a multi-arch image is on the roadmap.</li>
+        <li><strong>UniFi CSV is untested.</strong> It is a plain <code>mac,ip,name,network</code> file, not verified against every controller version.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>MIT licensed. Built by <a href="https://github.com/anasref3att">Anas Mohamed</a>.</span>
+    <span><a href="https://github.com/anasref3att/netledger">Source</a> &middot; <a href="https://github.com/anasref3att/netledger/releases">Releases</a> &middot; <a href="https://github.com/anasref3att/netledger/issues">Issues</a></span>
+  </div>
+</footer>
+
+<script>
+for (const b of document.querySelectorAll('.copy')) {
+  b.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(b.dataset.copy);
+      const was = b.textContent;
+      b.textContent = 'Copied';
+      setTimeout(() => { b.textContent = was; }, 1200);
+    } catch (e) {
+      b.textContent = 'Press Ctrl+C';
+    }
+  });
+}
+</script>
+</body>
+</html>
