@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>netledger</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232563eb'/%3E%3Cg fill='%23fff'%3E%3Crect x='7' y='7' width='7' height='7' rx='1.5'/%3E%3Crect x='18' y='7' width='7' height='7' rx='1.5' opacity='.45'/%3E%3Crect x='7' y='18' width='7' height='7' rx='1.5' opacity='.45'/%3E%3Crect x='18' y='18' width='7' height='7' rx='1.5'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <rect width="32" height="32" rx="7" fill="currentColor"/>
+      <g fill="#fff">
+        <rect x="7" y="7" width="7" height="7" rx="1.5"/>
+        <rect x="18" y="7" width="7" height="7" rx="1.5" opacity=".45"/>
+        <rect x="7" y="18" width="7" height="7" rx="1.5" opacity=".45"/>
+        <rect x="18" y="18" width="7" height="7" rx="1.5"/>
+      </g>
+    </svg>
+    <span class="wordmark">netledger</span>
+    <span class="version" id="version"></span>
+  </div>
+
+  <div class="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+    <input id="search" type="search" placeholder="Search IP, MAC, hostname or tag" autocomplete="off" spellcheck="false">
+    <kbd>/</kbd>
+  </div>
+
+  <div class="actions">
+    <button class="btn ghost" id="add-subnet">Add subnet</button>
+    <button class="btn primary" id="add-host">Add host</button>
+    <div class="menu">
+      <button class="btn ghost" id="export-toggle" aria-haspopup="true" aria-expanded="false">Export</button>
+      <div class="menu-list" id="export-menu" hidden>
+        <button data-format="csv">Plain CSV<span>every host, every column</span></button>
+        <button data-format="dnsmasq">dnsmasq<span>dhcp-host lines</span></button>
+        <button data-format="unifi">UniFi<span>reservation CSV</span></button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-head">
+      <h2>Subnets</h2>
+      <span class="pill" id="subnet-count">0</span>
+    </div>
+    <ul class="subnet-list" id="subnet-list"></ul>
+    <div class="stats" id="stats"></div>
+  </aside>
+
+  <section class="content">
+    <div class="empty" id="empty" hidden>
+      <h1>No subnets yet</h1>
+      <p>Add the subnet your homelab lives on, then netledger can hand out addresses and draw the map.</p>
+      <button class="btn primary" id="empty-add">Add your first subnet</button>
+    </div>
+
+    <div id="detail" hidden>
+      <section class="card subnet-head">
+        <div class="subnet-title">
+          <h1 id="subnet-title">-</h1>
+          <p class="muted meta" id="subnet-meta"></p>
+          <p class="muted small" id="subnet-extra"></p>
+        </div>
+        <div class="subnet-actions">
+          <button class="btn ghost" id="copy-next">Copy next free</button>
+          <button class="btn ghost" id="edit-subnet">Edit</button>
+          <button class="btn danger-ghost" id="delete-subnet">Delete</button>
+        </div>
+      </section>
+
+      <section class="card" id="matches-card" hidden>
+        <div class="card-head">
+          <h2>Search results</h2>
+          <span class="pill" id="matches-count">0</span>
+        </div>
+        <div class="table-wrap">
+          <table class="hosts">
+            <thead>
+              <tr><th>IP</th><th>Hostname</th><th>MAC</th><th>State</th><th>Subnet</th><th>Tags</th><th>Owner</th><th></th></tr>
+            </thead>
+            <tbody id="match-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Address map</h2>
+          <div class="legend" id="legend"></div>
+        </div>
+        <div class="grid" id="grid"></div>
+        <p class="muted small" id="grid-note"></p>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Hosts in this subnet</h2>
+          <span class="pill" id="host-count">0</span>
+        </div>
+        <div class="table-wrap">
+          <table class="hosts">
+            <thead>
+              <tr><th>IP</th><th>Hostname</th><th>MAC</th><th>State</th><th>Tags</th><th>Owner</th><th>Last seen</th><th></th></tr>
+            </thead>
+            <tbody id="host-rows"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </section>
+</main>
+
+<dialog id="host-dialog">
+  <form method="dialog" id="host-form">
+    <h2 id="host-dialog-title">Add host</h2>
+    <div class="fields">
+      <label>IP address<input name="ip" required placeholder="192.168.10.20" spellcheck="false"></label>
+      <label>State
+        <select name="state">
+          <option value="static">static</option>
+          <option value="reserved">reserved</option>
+          <option value="dhcp">dhcp lease</option>
+        </select>
+      </label>
+      <label>Hostname<input name="hostname" placeholder="nas" spellcheck="false"></label>
+      <label>MAC address<input name="mac" placeholder="aa:bb:cc:dd:ee:ff" spellcheck="false"></label>
+      <label>Owner<input name="owner" placeholder="who uses it"></label>
+      <label>Tags<input name="tags" placeholder="storage, backup" spellcheck="false"></label>
+      <label class="wide">Note<textarea name="note" rows="2" placeholder="anything worth remembering"></textarea></label>
+    </div>
+    <p class="form-error" id="host-error" hidden></p>
+    <div class="dialog-actions">
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+      <button type="submit" class="btn primary" id="host-save">Save host</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="subnet-dialog">
+  <form method="dialog" id="subnet-form">
+    <h2 id="subnet-dialog-title">Add subnet</h2>
+    <div class="fields">
+      <label>CIDR<input name="cidr" required placeholder="192.168.10.0/24" spellcheck="false"></label>
+      <label>Name<input name="name" placeholder="LAN" spellcheck="false"></label>
+      <label>VLAN<input name="vlan" inputmode="numeric" placeholder="10"></label>
+      <label>Gateway<input name="gateway" placeholder="192.168.10.1" spellcheck="false"></label>
+      <label>DHCP pool start<input name="dhcp_start" placeholder="192.168.10.100" spellcheck="false"></label>
+      <label>DHCP pool end<input name="dhcp_end" placeholder="192.168.10.199" spellcheck="false"></label>
+      <label class="wide">Description<textarea name="description" rows="2" placeholder="what lives on this network"></textarea></label>
+    </div>
+    <p class="form-error" id="subnet-error" hidden></p>
+    <div class="dialog-actions">
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+      <button type="submit" class="btn primary" id="subnet-save">Save subnet</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" hidden></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

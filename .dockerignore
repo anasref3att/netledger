@@ -1,0 +1,8 @@
+.git
+.github
+docs
+netledger
+dist
+*.db
+*.db-wal
+*.db-shm

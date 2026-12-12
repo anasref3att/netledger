@@ -1,0 +1,14 @@
+# binaries
+/netledger
+/dist/
+*.exe
+
+# databases written by a local run
+*.db
+*.db-wal
+*.db-shm
+
+# editor and OS noise
+.DS_Store
+.idea/
+.vscode/
