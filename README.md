@@ -1,56 +1,122 @@
-# netledger
+<p align="center">
+  <img src="docs/logo.svg" width="76" height="76" alt="netledger logo">
+</p>
 
-A tiny IP address ledger for homelabs. One Go binary, one SQLite file, a web UI
-compiled into the binary.
+<h1 align="center">netledger</h1>
+
+<p align="center">
+  <b>A tiny IP address ledger for your homelab.</b><br>
+  Subnets, hosts, the next free address, and exports your DHCP server can eat.<br>
+  One binary, one SQLite file, no login.
+</p>
+
+<p align="center">
+  <a href="https://github.com/anasref3att/netledger/actions/workflows/test.yml"><img src="https://github.com/anasref3att/netledger/actions/workflows/test.yml/badge.svg" alt="test"></a>
+  <a href="https://github.com/anasref3att/netledger/releases"><img src="https://img.shields.io/github/v/release/anasref3att/netledger?sort=semver" alt="release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/anasref3att/netledger" alt="license"></a>
+  <a href="go.mod"><img src="https://img.shields.io/github/go-mod/go-version/anasref3att/netledger" alt="go version"></a>
+</p>
+
+<p align="center">
+  <a href="https://anasref3att.github.io/netledger/">Website</a> &middot;
+  <a href="https://github.com/anasref3att/netledger/releases">Download</a> &middot;
+  <a href="#quick-start">Quick start</a> &middot;
+  <a href="#how-it-works">How it works</a> &middot;
+  <a href="#what-v1-is-not">What v1 is not</a>
+</p>
 
 ![netledger](docs/screenshot.png)
 
-## The problem
+## Why
 
-You have one or two subnets. You want to know which addresses are taken, what
-the MAC of the printer is, and which address is free for the thing you are about
-to plug in. NetBox answers all of that, and it also asks you to run Django,
-PostgreSQL, Redis and a worker before you can write down four IP addresses. So
-the list goes back into a spreadsheet, where nothing validates the address you
-typed and nothing knows that `192.168.10.20` is already the NAS.
+You have one or two subnets. You want to know which addresses are taken, what the
+MAC of the printer is, and which address is free for the thing you are about to
+plug in. NetBox answers all of that, and it also asks you to run Django,
+PostgreSQL, Redis and a worker before you can write down four IP addresses. So the
+list goes back into a spreadsheet, where nothing validates the address you typed
+and nothing knows that `192.168.10.20` is already the NAS.
 
 netledger is the small tool for that gap: one file to run, one file to back up,
 and the two things a spreadsheet cannot do. It suggests the next free address in
 a subnet, and it exports the list in a form another machine can use.
 
-## What it does
-
-- **Subnets** with CIDR, name, VLAN, gateway, an optional DHCP pool and a description.
-- **Hosts** with IP, MAC, hostname, owner, note, tags, state (`static`, `reserved`,
-  `dhcp`) and last seen. A host is filed under the most specific subnet that
-  contains its address, so a `/24` inside a `/16` works the way you expect.
-- **Next free** address in any subnet, in the UI, on the command line, and in the
-  JSON API. The gateway is skipped, taken addresses are skipped.
-- **Address map**: every usable address in a subnet as a grid, coloured by state,
-  so the gaps are visible at a glance. Click a free cell to add a host there.
-- **Search** across IP, MAC, hostname, owner, note and tags. `aa:bb:cc` and
-  `aabbcc` both match a stored MAC.
-- **Exports** that another machine can eat: dnsmasq `dhcp-host` lines, a UniFi
-  style reservation CSV, and a plain CSV with every column.
-- **Import** from a CSV you already keep, and **scan** a `ip neigh` dump or an
-  `nmap -oG` scan to fill in MACs and last-seen times.
-- **A CLI** for the headless case, so the ledger works from a script or a cron job.
-
 ## Install
 
-From source (Go 1.26 or newer):
+### Prebuilt binary
+
+Every release ships static binaries (`CGO_ENABLED=0`, no runtime dependencies) for
+the platforms below. Pick your platform, or take the one-liner under the table.
+
+| Platform | Architecture | Download |
+| --- | --- | --- |
+| Linux | x86-64 | [netledger_linux_amd64.tar.gz](https://github.com/anasref3att/netledger/releases/latest/download/netledger_linux_amd64.tar.gz) |
+| Linux | ARM64 | [netledger_linux_arm64.tar.gz](https://github.com/anasref3att/netledger/releases/latest/download/netledger_linux_arm64.tar.gz) |
+| macOS | Apple Silicon | [netledger_darwin_arm64.tar.gz](https://github.com/anasref3att/netledger/releases/latest/download/netledger_darwin_arm64.tar.gz) |
+| macOS | Intel | [netledger_darwin_amd64.tar.gz](https://github.com/anasref3att/netledger/releases/latest/download/netledger_darwin_amd64.tar.gz) |
+| Windows | x86-64 | [netledger_windows_amd64.zip](https://github.com/anasref3att/netledger/releases/latest/download/netledger_windows_amd64.zip) |
+
+Linux, x86-64:
+
+```sh
+curl -fsSL https://github.com/anasref3att/netledger/releases/latest/download/netledger_linux_amd64.tar.gz | tar -xz && sudo mv netledger /usr/local/bin/
+```
+
+Linux, ARM64:
+
+```sh
+curl -fsSL https://github.com/anasref3att/netledger/releases/latest/download/netledger_linux_arm64.tar.gz | tar -xz && sudo mv netledger /usr/local/bin/
+```
+
+macOS, Apple Silicon:
+
+```sh
+curl -fsSL https://github.com/anasref3att/netledger/releases/latest/download/netledger_darwin_arm64.tar.gz | tar -xz && sudo mv netledger /usr/local/bin/
+```
+
+macOS, Intel:
+
+```sh
+curl -fsSL https://github.com/anasref3att/netledger/releases/latest/download/netledger_darwin_amd64.tar.gz | tar -xz && sudo mv netledger /usr/local/bin/
+```
+
+Windows, PowerShell:
+
+```powershell
+iwr https://github.com/anasref3att/netledger/releases/latest/download/netledger_windows_amd64.zip -OutFile netledger.zip; Expand-Archive netledger.zip -DestinationPath .
+```
+
+Each release also carries a `checksums.txt`. To check the file you downloaded:
+
+```sh
+curl -fsSLO https://github.com/anasref3att/netledger/releases/latest/download/checksums.txt
+grep netledger_linux_amd64 checksums.txt | sha256sum -c -
+```
+
+The macOS binaries are not signed or notarised. A binary downloaded with `curl`
+is not quarantined, so it runs. If you download it with a browser, clear the
+quarantine bit first: `xattr -d com.apple.quarantine netledger`.
+
+### Docker
+
+No container image is published yet, so build the one in the repo:
+
+```sh
+git clone https://github.com/anasref3att/netledger && cd netledger
+docker build -t netledger . && docker run -d --name netledger -p 8080:8080 -v netledger-data:/data netledger
+```
+
+The image is Alpine plus the static binary, runs as an unprivileged user, and
+keeps the database in the `/data` volume.
+
+### go install
+
+With Go 1.26 or newer:
 
 ```sh
 go install github.com/anasref3att/netledger/cmd/netledger@latest
 ```
 
-Docker, building the image yourself (no prebuilt image is published yet):
-
-```sh
-docker build -t netledger . && docker run --rm -p 8080:8080 -v netledger-data:/data netledger
-```
-
-Or build a binary directly:
+### From source
 
 ```sh
 git clone https://github.com/anasref3att/netledger
@@ -58,9 +124,6 @@ cd netledger
 make build          # ./netledger, version stamped from git
 ./netledger serve
 ```
-
-The binary is self contained: `CGO_ENABLED=0` static build, about 11 MB, no
-runtime dependencies. The UI is embedded with `go:embed`.
 
 ## Quick start
 
@@ -87,21 +150,41 @@ $ netledger serve
 elsewhere with `--addr` and `--db`, or set `NETLEDGER_DB`. Every command takes
 `--db`, so a script and the UI can share one file.
 
-## The web UI
+Open http://localhost:8080 and the map is there. `?subnet=192.168.10.0/24` in the
+URL opens a specific subnet, which is handy for bookmarks.
+
+## Features
+
+- **Subnets** with CIDR, name, VLAN, gateway, an optional DHCP pool and a description.
+- **Hosts** with IP, MAC, hostname, owner, note, tags, state (`static`, `reserved`,
+  `dhcp`) and last seen. A host is filed under the most specific subnet that
+  contains its address, so a `/24` inside a `/16` works the way you expect.
+- **Next free** address in any subnet, in the UI, on the command line, and in the
+  JSON API. The gateway is skipped, taken addresses are skipped.
+- **Address map**: every usable address in a subnet as a grid, coloured by state,
+  so the gaps are visible at a glance. Click a free cell to add a host there.
+- **Search** across IP, MAC, hostname, owner, note and tags. `aa:bb:cc` and
+  `aabbcc` both match a stored MAC.
+- **Exports** that another machine can eat: dnsmasq `dhcp-host` lines, a UniFi
+  style reservation CSV, and a plain CSV with every column.
+- **Import** from a CSV you already keep, and **scan** a `ip neigh` dump or an
+  `nmap -oG` scan to fill in MACs and last-seen times.
+- **A CLI** for the headless case, so the ledger works from a script or a cron job.
+
+## How it works
 
 ![adding a host](docs/add-host.png)
 
-The left column lists the subnets with how much of each one is in use. The
-address map draws every usable address in the selected subnet: blue is static,
-amber is reserved, teal is a DHCP lease, white with a purple ring is the
-gateway. Clicking a free cell opens the add form with the address filled in;
-clicking a taken cell edits that host. `?subnet=192.168.10.0/24` in the URL opens
-a specific subnet, which is handy for bookmarks.
+The left column lists the subnets with how much of each one is in use. The address
+map draws every usable address in the selected subnet: blue is static, amber is
+reserved, teal is a DHCP lease, white with a ring is the gateway. Clicking a free
+cell opens the add form with the address filled in; clicking a taken cell edits
+that host.
 
 The map is drawn for IPv4 subnets up to 1024 usable addresses; bigger subnets and
 IPv6 subnets fall back to the host table, with a note saying so.
 
-## CLI
+### CLI
 
 | Command | What it does |
 | --- | --- |
@@ -115,6 +198,7 @@ IPv6 subnets fall back to the host table, with a note saying so.
 | `netledger list subnets` | Table of subnets with usage and next free addresses |
 | `netledger list hosts` | Table of hosts (`--subnet` to narrow it) |
 | `netledger rm host` / `netledger rm subnet` | Delete (`--ip`, `--cidr`, `--force`) |
+| `netledger version` | Print the version stamped at build time |
 
 ```sh
 $ netledger list subnets
@@ -130,12 +214,10 @@ IP             HOSTNAME     MAC                STATE     TAGS            OWNER
 192.168.10.31  laptop       aa:bb:cc:00:00:31  dhcp      -               -
 ```
 
-## Exports
+### Exports
 
-### dnsmasq
-
-Only hosts that have a MAC and a fixed allocation (`static` or `reserved`) are
-exported: a dynamic lease belongs to the DHCP server, not to a reservation file.
+Only hosts that have a MAC and a fixed allocation (`static` or `reserved`) go into
+dnsmasq: a dynamic lease belongs to the DHCP server, not to a reservation file.
 
 ```sh
 $ netledger export --format dnsmasq
@@ -146,10 +228,9 @@ dhcp-host=aa:bb:cc:00:00:21,192.168.10.21,printer
 dhcp-host=aa:bb:cc:00:00:30,192.168.10.30,workstation
 ```
 
-### UniFi reservation CSV
-
-A plain CSV shaped like the client import in UniFi controllers: `mac`, `ip`,
-`name`, `network`. Check it against your controller version before importing.
+The UniFi export is a plain CSV shaped like the client import in UniFi
+controllers (`mac`, `ip`, `name`, `network`). Check it against your controller
+version before importing.
 
 ```sh
 $ netledger export --format unifi
@@ -159,9 +240,7 @@ aa:bb:cc:00:00:21,192.168.10.21,printer,LAN
 aa:bb:cc:00:00:30,192.168.10.30,workstation,LAN
 ```
 
-### Plain CSV
-
-Every host, every column, tags separated by `;`.
+The plain CSV has every host and every column, tags separated by `;`.
 
 ```sh
 $ netledger export --format csv
@@ -172,10 +251,10 @@ ip,mac,hostname,state,subnet,vlan,owner,tags,last_seen,note
 192.168.10.31,aa:bb:cc:00:00:31,laptop,dhcp,192.168.10.0/24,10,,,,
 ```
 
-`--subnet LAN` narrows any export to one subnet, and `--out file` writes to a
-file instead of stdout. The web UI downloads the same three formats.
+`--subnet LAN` narrows any export to one subnet, and `--out file` writes to a file
+instead of stdout. The web UI downloads the same three formats.
 
-## Importing what you already have
+### Importing what you already have
 
 A CSV only needs an IP column. Column names are matched loosely, so `IP`,
 `IP Address`, `address` and `ip_address` all work, as do `mac`/`MAC Address`,
@@ -205,7 +284,24 @@ knows, and refreshes their last-seen time. Neighbours in `FAILED` or `INCOMPLETE
 state are ignored: those are not devices anyone can see. Addresses outside every
 subnet are counted and left alone unless `--create` is used.
 
-## How it stores things
+### HTTP API
+
+The UI is a plain client of this API, so anything the UI does can be scripted.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/state` | Subnets with usage, hosts, counts |
+| GET | `/api/search?q=` | Search hosts |
+| GET | `/api/free?subnet=&count=` | Next free addresses |
+| GET | `/api/export?format=csv\|dnsmasq\|unifi&subnet=` | Render an export |
+| POST | `/api/subnets`, `PUT/DELETE /api/subnets/<id>` | Subnet CRUD |
+| POST | `/api/hosts`, `PUT/DELETE /api/hosts/<id>` | Host CRUD |
+| GET | `/api/health` | Version and liveness |
+
+Errors come back as `{"error": "..."}` with 400 for bad input, 404 for a missing
+row, and 409 for a duplicate or a subnet that still has hosts.
+
+### Storage
 
 Two tables in one SQLite file:
 
@@ -216,24 +312,7 @@ WAL mode, foreign keys on, `user_version` for schema migrations. Backing up is
 copying the file (plus `-wal` if the server is running). Addresses are stored in
 their canonical text form, so `192.168.010.020` cannot sneak in as a second row.
 
-## HTTP API
-
-The UI is a plain client of this API, so anything the UI does can be scripted.
-
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/api/state` | Subnets with usage, hosts, counts |
-| GET | `/api/search?q=` | Search hosts |
-| GET | `/api/free?subnet=&count=` | Next free addresses |
-| GET | `/api/export?format=csv\|dnsmasq\|unifi&subnet=` | Render an export |
-| POST | `/api/subnets`, `PUT/DELETE /api/subnets/<built-in function id>` | Subnet CRUD |
-| POST | `/api/hosts`, `PUT/DELETE /api/hosts/<built-in function id>` | Host CRUD |
-| GET | `/api/health` | Version and liveness |
-
-Errors come back as `{"error": "..."}` with 400 for bad input, 404 for a
-missing row, and 409 for a duplicate or a subnet that still has hosts.
-
-## Tests
+### Tests
 
 ```sh
 $ go test ./...
@@ -251,7 +330,7 @@ and host validation, nested subnets, upsert merging, every exporter against a
 golden output, the CSV/`ip neigh`/`nmap` parsers, and the HTTP handlers with
 `httptest`. `go vet` and `gofmt` are clean, and CI runs all three on every push.
 
-## Project layout
+### Project layout
 
 ```
 cmd/netledger/        CLI: serve, add, free, export, import, scan, list, rm
@@ -260,6 +339,7 @@ internal/store/       SQLite schema, validation, queries
 internal/export/      dnsmasq, UniFi and CSV renderers
 internal/importer/    CSV, ip neigh and nmap grepable parsers
 internal/web/         HTTP API plus the embedded single page UI
+docs/                 logo, screenshots and the landing page served by GitHub Pages
 ```
 
 ## What v1 is not
@@ -270,11 +350,12 @@ internal/web/         HTTP API plus the embedded single page UI
 - No DHCP or DNS integration: it reads and writes files, it does not talk to
   dnsmasq or your controller.
 - No IPv6 address map. IPv6 subnets are supported in the data model and the
-  tables, but the grid is IPv4 only.
-- No prebuilt container image and no release binaries yet; the roadmap has both.
+  tables, but the grid is IPv4 only, and it stops at 1024 usable addresses.
+- No published container image yet; the Dockerfile builds locally.
 - The UniFi CSV is a plain `mac,ip,name,network` file. It is not tested against
   every controller version.
 - No bulk edit, no subnets nested deeper than the address match, no custom fields.
+- The macOS binaries are unsigned and not notarised.
 
 ## Roadmap
 
